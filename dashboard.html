@@ -21,6 +21,22 @@ min-height: 100vh; color: var(--text); }
   .blocked { color: #b71c1c; font-weight: 600; }
   .allowed { color: #00e5ff; font-weight: 600; }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+  input, select {
+  background: rgba(0, 0, 0, 0.4);
+  color: #ffffff;
+  border: 1px solid #00838f;
+  border-radius: 6px;
+  padding: 10px 14px;
+  font: inherit;
+  margin: 0 8px 12px 0;
+}
+input::placeholder { color: #b8c4c8; }
+select { cursor: pointer; }
+option { background: #262d31; color: #ffffff; }
+input:focus, select:focus {
+  outline: 2px solid #00e5ff;
+  outline-offset: 2px;
+}
 </style>
 </head>
 <body>
