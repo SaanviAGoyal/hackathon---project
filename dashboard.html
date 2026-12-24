@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiteShield dashboard</title>
+<style>
+  :root {
+  --bg: #1c1f22;     /* greyish black background */
+  --card: #262d31;   /* slightly lighter grey for boxes */
+  --accent: #00838f; /* Caribbean Current */
+  --text: #ffffff; /* white text */
+}
+  body { margin: 0; padding: 24px; font-family: system-ui, sans-serif; background: linear-gradient(160deg, #1c1f22, #12383d) fixed;
+min-height: 100vh; color: var(--text); }
+  main { max-width: 760px; margin: auto; }
+  .card { background: rgba(0, 0, 0, 0.4);; border-radius: 8px; padding: 16px; margin-bottom: 16px; overflow-x: auto;border-top: 3px solid var(--accent); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+  .blocked { color: #b71c1c; font-weight: 600; }
+  .allowed { color: #00e5ff; font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <nav><a href="index.html" style="color: inherit;">Home</a></nav>
+  <h1>SiteShield</h1>
+  <div class="stats">
+  <div class="card">Total attacks<h2 id="total">0</h2></div>
+  <div class="card">Blocked<h2 id="blockedCount">0</h2></div>
+  <div class="card">Allowed<h2 id="allowedCount">0</h2></div>
+</div>
+  <div class="card">
+    <h2>Recent attacks (sample data)</h2>
+    <input id="search" placeholder="Search IP or attack" aria-label="Search">
+<select id="filter" aria-label="Filter by status">
+  <option value="all">All</option>
+  <option value="blocked">Blocked only</option>
+  <option value="allowed">Allowed only</option>
+</select>
+    <table>
+      <thead><tr><th>IP address</th><th>Attack</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="empty" hidden>No attacks detected yet. New ones will appear here.</p>
+  </div>
+</main>
+<script>
+  // Replace this sample list with data from your Flask API
+  const attacks = [
+    { ip: "203.0.113.5", type: "SQL injection", blocked: true },
+    { ip: "198.51.100.23", type: "Cross-site scripting", blocked: true },
+    { ip: "192.0.2.44", type: "Too many requests", blocked: false }
+  ];
+
+  function render() {
+    const rows = document.getElementById("rows");
+    rows.textContent = "";
+    const text = document.getElementById("search").value.toLowerCase();
+const status = document.getElementById("filter").value;
+const shown = attacks.filter(a =>
+  (a.ip + " " + a.type).toLowerCase().includes(text) &&
+  (status === "all" || (status === "blocked") === a.blocked));
+shown.forEach(a => {
+      const tr = document.createElement("tr");
+      // textContent keeps attacker-supplied text from running as code
+      [a.ip, a.type, a.blocked ? "Blocked" : "Allowed"].forEach(value => {
+        tr.insertCell().textContent = value;
+      });
+      tr.cells[2].className = a.blocked ? "blocked" : "allowed";
+      const button = document.createElement("button");
+      button.textContent = a.blocked ? "Unblock" : "Block";
+      button.onclick = () => { a.blocked = !a.blocked; render(); };
+      tr.insertCell().appendChild(button);
+      rows.appendChild(tr);
+    });
+    const blocked = attacks.filter(a => a.blocked).length;
+document.getElementById("total").textContent = attacks.length;
+document.getElementById("blockedCount").textContent = blocked;
+document.getElementById("allowedCount").textContent = attacks.length - blocked;
+const empty = document.getElementById("empty");
+empty.hidden = shown.length > 0;
+empty.textContent = attacks.length ? "No matching attacks." : "No attacks detected yet.";
+  }
+  document.getElementById("search").oninput = render;
+document.getElementById("filter").onchange = render;
+  render();
+</script>
+</body>
+</html>

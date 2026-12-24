@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiteShield</title>
+<style>
+:root {
+  --bg: #1c1f22;      /* greyish black background */
+  --card: #2a2e32;    /* slightly lighter grey for boxes */
+  --accent: #006d77;  /* Caribbean Current */
+  --text: #ffffff;    /* white text */
+}
+  html { scroll-behavior: smooth; }
+  #home p { line-height: 1.7; margin-bottom: 20px; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: linear-gradient(160deg, #1c1f22, #12383d) fixed;
+min-height: 100vh; color: var(--text); }
+  nav { position: sticky; top: 0; display: flex; gap: 20px; padding: 16px 24px; background: #0b4f57; }
+  nav a { color: inherit; }
+  section { min-height: 90vh; box-sizing: border-box; padding: 80px 24px; max-width: 700px; margin: auto; scroll-margin-top: 56px; }
+  h1 { font-size: 2.5rem; }
+  .button, button { display: inline-block; background: var(--accent); color: #fff; border: 0; border-radius: 4px; padding: 10px 18px; font: inherit; text-decoration: none; cursor: pointer; }
+  input { padding: 10px; font: inherit; margin-right: 8px; }
+  pre { font-family: system-ui, sans-serif; white-space: pre-wrap; background: rgba(0, 0, 0, 0.2); padding: 16px; border-radius: 8px; overflow-x: auto; }
+input { background: transparent; color: #ffffff; border: 1px solid #7fd6de; border-radius: 4px; }
+input::placeholder { color: #b8c4c8; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<nav>
+  <a href="#home">Home</a>
+  <a href="dashboard.html">Dashboard</a>
+  <a href="#add">Add your site</a>
+</nav>
+
+<section id="home">
+  <h1>SiteSheild</h1>
+  <h2>Your website, with an extra layer of protection</h2>
+ <p>Ever wanted a website to grow your business, showcase your skills and claim your place in an ever-changing digital world, but found the task daunting? SiteShield is here to make it one-step easier.</p>
+
+<p>The internet opens up new opportunities, but it also brings real worries: your data falling into the wrong hands, attackers targeting your site and your hard work going to waste. SiteShield adds an extra layer of protection to help keep your site safer.</p>
+
+<p><strong>Add your site below and build with more confidence.</strong></p>
+  <a class="button" href="#add">Add your site</a>
+</section>
+
+<section id="add">
+  <h2>Add your site</h2>
+  <input id="site" placeholder="mywebsite.com" aria-label="Website address">
+  <button id="create">Create key</button>
+  <pre id="output">Enter your website address to get your setup code.</pre>
+  <button id="copy" hidden>Copy code</button>
+</section>
+
+<script>
+  const output = document.getElementById("output");
+const copy = document.getElementById("copy");
+
+document.getElementById("create").onclick = () => {
+  const site = document.getElementById("site").value.trim()
+    .replace(/^https?:\/\//i, "").replace(/\/$/, "");
+  const valid = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i.test(site);
+  copy.hidden = !valid;
+  copy.textContent = "Copy code";
+  if (!valid) {
+    output.textContent = "Please enter a valid address, such as mywebsite.com";
+    return;
+  }
+  // Demo key only. The real one must come from your server.
+  const key = "demo-" + Math.random().toString(36).slice(2, 10);
+  output.textContent =
+    `# Setup for ${site}\nfrom siteshield import protect\nprotect(app, api_key="${key}")`;
+};
+
+copy.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(output.textContent);
+    copy.textContent = "Copied!";
+  } catch {
+    copy.textContent = "Couldn't copy, select the text instead";
+  }
+};
+</script>
+</body>
+</html>
