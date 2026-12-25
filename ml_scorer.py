@@ -1,0 +1,12 @@
+import joblib
+from urllib.parse import unquote_plus
+
+model = joblib.load("model.joblib")
+
+def score(request):
+    probability = model.predict_proba([unquote_plus(request)])[0][1]
+    return round(float(probability) * 10, 1)
+
+if __name__ == "__main__":
+    print(score("/blog?id=7"))
+    print(score("/login?user=' OR '1'='1"))
