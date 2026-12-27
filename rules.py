@@ -64,7 +64,7 @@ def decode_request(request):
     # Decode twice, because a request can be encoded twice to hide text
     for _ in range(2):
         request = unquote_plus(request)
-    return request.lower()
+    return re.sub(r"/\*.*?\*/", " ", request.lower())
 
 
 def check_request(request):
