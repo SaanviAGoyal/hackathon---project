@@ -1,10 +1,6 @@
-import joblib
-import re
-from urllib.parse import unquote_plus
+from rules import check_request
+from ml_scorer import score
 
-model = joblib.load("model.joblib")
 request = input("Enter a request: ")
-text = unquote_plus(request)
-rule_hit = re.search(r"<script|javascript:|onerror\s*=", text, re.IGNORECASE)
-suspicious = rule_hit or model.predict([text])[0]
+suspicious = check_request(request)["suspicious"] or score(request) >= 5
 print("suspicious" if suspicious else "normal")
