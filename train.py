@@ -26,6 +26,12 @@ extra = [
 words = ["red dress", "blue shirt", "phone cover", "study table",
          "web design", "running shoes", "story books", "gift ideas"]
 extra += [f"/search?q={w}" for w in words]
+names = ["asha", "rahul", "neha", "arjun", "meera", "kabir"]
+extra += [f"/profile?user={n}" for n in names]
+topics = ["how to select a course", "select best laptop",
+          "student union events", "trade union history",
+          "how to choose a team leader"]
+extra += [f"/search?q={t}" for t in topics]
 extra = [unquote_plus(u) for u in extra] * 20
 
 # normal requests from CSIC 2010
