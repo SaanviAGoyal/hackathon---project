@@ -1,7 +1,8 @@
 import joblib
 from urllib.parse import unquote_plus
+from pathlib import Path
 
-model = joblib.load("model.joblib")
+model = joblib.load(Path(__file__).with_name("model.joblib"))
 
 def score(request):
     probability = model.predict_proba([unquote_plus(request)])[0][1]
