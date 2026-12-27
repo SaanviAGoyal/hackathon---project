@@ -1,3 +1,4 @@
+from httpcore import request
 import joblib
 from urllib.parse import unquote_plus
 from pathlib import Path
@@ -5,6 +6,8 @@ from pathlib import Path
 model = joblib.load(Path(__file__).with_name("model.joblib"))
 
 def score(request):
+    if request == "/":
+        return 0.0
     probability = model.predict_proba([unquote_plus(request)])[0][1]
     return round(float(probability) * 10, 1)
 
