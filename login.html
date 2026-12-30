@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiteShield</title>
+<style>
+  body { font-family: system-ui, sans-serif; color: #fff; padding: 24px; min-height: 100vh; margin: 0;
+         background: linear-gradient(160deg, #1c1f22, #12383d) fixed; }
+  main { max-width: 760px; margin: auto; }
+  a { color: #00e5ff; }
+  input, button { font: inherit; padding: 8px 12px; border-radius: 6px; border: 1px solid #00838f; }
+  button { background: #00838f; color: #fff; cursor: pointer; }
+  pre { background: rgba(0,0,0,.4); padding: 12px; overflow-x: auto; }
+</style>
+</head>
+<body><main><a href="/">Home</a>
+<h1>Log in</h1>
+<input id="key" type="password" placeholder="API key">
+<button id="go">Log in</button>
+<p id="msg"></p></main>
+<script>
+document.getElementById("go").onclick = async () => {
+  const key = document.getElementById("key").value.trim();
+  const reply = await fetch("/settings", { headers: { "X-API-Key": key } });
+  if (!reply.ok) { document.getElementById("msg").textContent = "Wrong API key"; return; }
+  sessionStorage.setItem("apiKey", key);
+  location.href = "/dashboard.html";
+};
+</script></body></html>
