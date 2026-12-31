@@ -24,10 +24,11 @@ demo_api_key = os.environ.get("SITESHIELD_DEMO_KEY")
 if not demo_api_key:
     raise RuntimeError("Demo API key is not configured.")
 
-register_website(
-    DEMO_WEBSITE_ID,
-    hash_api_key(demo_api_key)
-)
+# The database remembers the site, so register it only the first time
+try:
+    register_website(DEMO_WEBSITE_ID, hash_api_key(demo_api_key))
+except ValueError:
+    pass  # already registered
 print(
     "DEMO KEY REGISTRATION:",
     verify_api_key(DEMO_WEBSITE_ID, demo_api_key)
