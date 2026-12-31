@@ -49,14 +49,42 @@
       });
       const data = await res.json();
       if (!res.ok) {
-        out.innerHTML = `<div class="err">${data.error || "Registration failed."}</div>`;
+        const err = document.createElement("div");
+        err.className = "err";
+        err.textContent = data.error || "Registration failed.";
+        out.replaceChildren(err);
         return;
       }
-      out.innerHTML = `
-        <div class="box">
-          <div><strong>Website:</strong> ${data.site_name} (${data.website_id})</div>
-          <div style="margin-top:6px;"><strong>API Key (save now):</strong><br/><code>${data.api_key}</code></div>
-        </div>`;
+
+      const snippet = `# Add to your Flask app (needs: pip install requests)
+import os, requests
+from flask import request, abort
+
+@app.before_request
+def siteshield_check():
+    r = requests.post("${location.origin}/api/v1/analyze",
+        headers={"X-SiteShield-Key": os.environ["SITESHIELD_KEY"]},
+        json={"website_id": "${data.website_id}",
+              "request": request.full_path.rstrip("?")},
+        timeout=5)
+    if r.json().get("decision") != "ALLOW":
+        abort(403)`;
+
+      // textContent: whatever the user typed is shown, never run
+      const add = (parent, tag, text) => {
+        const el = document.createElement(tag);
+        el.textContent = text;
+        parent.append(el);
+        return el;
+      };
+      const box = document.createElement("div");
+      box.className = "box";
+      add(box, "div", `Website: ${data.site_name} (${data.website_id})`);
+      add(box, "div", "API Key (save now):");
+      add(box, "code", data.api_key);
+      add(box, "p", "Save the key as SITESHIELD_KEY on your server, then add:");
+      add(box, "pre", snippet).style.cssText = "white-space:pre-wrap; text-align:left;";
+      out.replaceChildren(box);
     });
   </script>
 </body>

@@ -1,4 +1,3 @@
-
 """
 SiteShield - Security Decision API
 
@@ -6,10 +5,13 @@ Authenticates registered websites and analyses incoming requests
 using rule-based detection and machine learning.
 """
 
-from flask import Blueprint, request, jsonify
+import time
+from collections import defaultdict, deque
+
+from flask import Blueprint, request, jsonify, session
 
 from keys import verify_api_key
-from rules import check_request
+from rules import ENABLED_THREATS, check_request
 from ml_scorer import score
 
 
@@ -23,6 +25,19 @@ DEFAULT_ML_THRESHOLD = 6.0
 
 # Website-specific thresholds (kept in memory for this prototype)
 ML_THRESHOLDS = {}
+
+# main.py sets this to a function that returns a website's saved settings
+SETTINGS_PROVIDER = None
+
+# Last 50 checks for each website (kept in memory, cleared on restart)
+LOGS = defaultdict(lambda: deque(maxlen=50))
+
+# Dashboard checkbox -> rule category in rules.py
+TOGGLES = {
+    "block_sqli": "sql_injection",
+    "block_xss": "cross_site_scripting",
+    "block_path_traversal": "path_traversal",
+}
 
 
 def set_ml_threshold(website_id, threshold):
@@ -41,10 +56,34 @@ def set_ml_threshold(website_id, threshold):
 
 
 def analyze_request(request_text, website_id):
-    """Analyse a request using rules and machine learning."""
+    """Analyse a request, following the website's saved settings."""
+    settings = SETTINGS_PROVIDER(website_id) if SETTINGS_PROVIDER else {}
+    result = detect(request_text, website_id, settings)
+
+    # Monitor mode: record what would be blocked, but let it through
+    if settings.get("mode") == "monitor" and result["decision"] == "BLOCK":
+        print("MONITOR:", website_id, "would block:", result["reason"])
+        result["decision"] = "ALLOW"
+        result["reason"] = "Monitor mode, would have blocked: " + result["reason"]
+
+    LOGS[website_id].appendleft({
+        "time": time.strftime("%H:%M:%S"),
+        "request": request_text[:200],
+        "decision": result["decision"],
+        "reason": result["reason"],
+    })
+
+    return result
+
+
+def detect(request_text, website_id, settings):
+    """Run the rules and machine learning."""
 
     # Step 1: Check the request using existing rules
-    rule_result = check_request(request_text)
+    enabled = dict(ENABLED_THREATS)
+    for setting, threat in TOGGLES.items():
+        enabled[threat] = settings.get(setting, True)
+    rule_result = check_request(request_text, enabled)
 
     if rule_result["suspicious"]:
         return {
@@ -58,9 +97,9 @@ def analyze_request(request_text, website_id):
     ml_score = score(request_text)
 
     # Step 3: Get website-specific threshold
-    threshold = ML_THRESHOLDS.get(
-        website_id,
-        DEFAULT_ML_THRESHOLD
+    threshold = settings.get(
+        "ml_threshold",
+        ML_THRESHOLDS.get(website_id, DEFAULT_ML_THRESHOLD)
     )
 
     # Step 4: Make the security decision
@@ -78,6 +117,15 @@ def analyze_request(request_text, website_id):
         "matched_rule": None,
         "ml_score": ml_score
     }
+
+
+@api.route("/api/logs", methods=["GET"])
+def logs_endpoint():
+    """Recent checks for the logged-in website only."""
+    website_id = session.get("website_id")
+    if not website_id:
+        return jsonify({"error": "Authentication required."}), 401
+    return jsonify({"logs": list(LOGS.get(website_id, []))}), 200
 
 
 @api.route("/api/v1/analyze", methods=["POST"])

@@ -83,6 +83,11 @@ def _get_site_settings(website_id: str) -> dict:
     return merged
 
 
+# Give the analyser access to each website's saved settings
+if security_api:
+    security_api.SETTINGS_PROVIDER = _get_site_settings
+
+
 def _sync_ml_threshold(website_id: str, threshold: float) -> None:
     if security_api and hasattr(security_api, "set_ml_threshold"):
         try:
@@ -92,7 +97,9 @@ def _sync_ml_threshold(website_id: str, threshold: float) -> None:
 
 
 def _add_route_if_missing(rule: str, endpoint: str, fn, methods=("GET",)):
-    if rule not in {r.rule for r in app.url_map.iter_rules()}:
+    # The same address can have separate GET and POST routes
+    if not any(r.rule == rule and set(methods) & r.methods
+               for r in app.url_map.iter_rules()):
         app.add_url_rule(rule, endpoint=endpoint, view_func=fn, methods=list(methods))
 
 

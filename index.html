@@ -42,45 +42,12 @@ input::placeholder { color: #b8c4c8; }
 
 <p><strong>Add your site below and build with more confidence.</strong></p>
   <a class="button" href="register.html">Add your site</a>
-  <a class="button" href="https://github.com/SaanviAGoyal/hackathon---project/archive/refs/heads/main.zip">Download extension</a>
 </section>
 
 <section id="add">
   <h2>Add your site</h2>
-  <input id="site" placeholder="mywebsite.com" aria-label="Website address">
-  <button id="create">Create key</button>
-  <pre id="output">Enter your website address to get your setup code.</pre>
-  <button id="copy" hidden>Copy code</button>
+  <p>Register your website to get your own API key, then watch requests on your dashboard.</p>
+  <a class="button" href="register.html">Register your website</a>
 </section>
-
-<script>
-  const output = document.getElementById("output");
-const copy = document.getElementById("copy");
-
-document.getElementById("create").onclick = () => {
-  const site = document.getElementById("site").value.trim()
-    .replace(/^https?:\/\//i, "").replace(/\/$/, "");
-  const valid = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i.test(site);
-  copy.hidden = !valid;
-  copy.textContent = "Copy code";
-  if (!valid) {
-    output.textContent = "Please enter a valid address, such as mywebsite.com";
-    return;
-  }
-  // Demo key only. The real one must come from your server.
-  const key = "demo-" + Math.random().toString(36).slice(2, 10);
-  output.textContent =
-    `# Setup for ${site}\nfrom siteshield import protect\nprotect(app, api_key="${key}")`;
-};
-
-copy.onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(output.textContent);
-    copy.textContent = "Copied!";
-  } catch {
-    copy.textContent = "Couldn't copy, select the text instead";
-  }
-};
-</script>
 </body>
 </html>

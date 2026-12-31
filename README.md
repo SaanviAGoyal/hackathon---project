@@ -6,7 +6,14 @@ Detects suspicious web requests using rules and machine learning.
 pip install -r requirements.txt
 
 ## Run
-python app.py, then open http://127.0.0.1:5000
+Set these first (Windows PowerShell):
+
+    $env:SUPABASE_URL="your-project-url"
+    $env:SUPABASE_SECRET_KEY="your-secret-key"
+    $env:SITESHIELD_DEMO_KEY="any-long-random-text"
+    $env:FLASK_SECRET_KEY="another-long-random-text"
+
+Then run `python main.py` and open http://127.0.0.1:5000
 
 ## Retrain (optional)
 Place these in the project folder, then run python train.py:
@@ -14,6 +21,5 @@ Place these in the project folder, then run python train.py:
 - normalTrafficTraining.txt (CSIC 2010: https://www.tic.itefi.csic.es/dataset/)
 
 ## Status
-Rules block suspicious requests. The ML model gives a score only.
-The dashboard shows sample data.
-Status: front end and model built, backend in progress
+Working prototype. Rules and the ML score can both block requests.
+The dashboard shows recent checks (kept in memory, cleared on restart).

@@ -64,6 +64,16 @@
     </section>
 
     <section class="card">
+      <h2>Recent Requests</h2>
+      <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; text-align:left; font-size:0.85rem;">
+          <thead><tr><th>Time</th><th>Request</th><th>Decision</th><th>Reason</th></tr></thead>
+          <tbody id="logRows"><tr><td colspan="4">No requests yet.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
       <h2>Test Request Analyzer</h2>
       <div class="grid">
         <div>
@@ -98,6 +108,27 @@
       document.getElementById("siteName").textContent = sData.site_name;
       document.getElementById("siteId").textContent = sData.website_id;
       await loadSettings();
+    }
+
+    async function loadLogs() {
+      const res = await fetch("/api/logs");
+      if (!res.ok) return;
+      const { logs } = await res.json();
+      if (!logs.length) return;
+      const rows = logs.map((log) => {
+        const row = document.createElement("tr");
+        const monitored = log.reason.startsWith("Monitor mode");
+        const decision = monitored ? "FLAGGED" : log.decision;
+        for (const value of [log.time, log.request, decision, log.reason]) {
+          const cell = document.createElement("td");
+          cell.textContent = value; // textContent: attack text is never run
+          cell.style.cssText = "padding:6px; border-top:1px solid #243254; overflow-wrap:anywhere;";
+          row.append(cell);
+        }
+        row.children[2].style.color = monitored ? "#fbbf24" : log.decision === "BLOCK" ? "#f87171" : "#4ade80";
+        return row;
+      });
+      document.getElementById("logRows").replaceChildren(...rows);
     }
 
     async function loadSettings() {
@@ -159,6 +190,8 @@
     });
 
     init();
+    loadLogs();
+    setInterval(loadLogs, 3000);
   </script>
 </body>
 </html>

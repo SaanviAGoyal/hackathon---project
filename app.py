@@ -4,7 +4,6 @@ from pathlib import Path
 from flask import Flask, request, abort, send_from_directory
 from rules import check_request
 from api import api
-from proxy import proxy
 
 
 BASE = Path(__file__).parent
@@ -14,8 +13,6 @@ app = Flask(__name__, static_folder=None)
 
 # Connect the security API
 app.register_blueprint(api)
-# Connect the reverse proxy
-app.register_blueprint(proxy)
 # Register demo customer website
 DEMO_WEBSITE_ID = "demo-site"
 
