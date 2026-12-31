@@ -6,12 +6,26 @@ Only its SHA-256 hash is stored.
 
 import hashlib  # gives us SHA-256
 import hmac     # gives us a safe way to compare two hashes
+import os
 import secrets  # gives us secure random values
 import unittest # Python's built-in testing tool
 
-# Our "local storage": website ID -> API key hash.
-# It lives in memory, so it is emptied when the program stops.
-_websites = {}
+from postgrest.exceptions import APIError
+from supabase import create_client
+
+_client = None  # created on first use
+
+
+def _table():
+    """Return the "websites" table in Supabase."""
+    global _client
+    if _client is None:
+        url = os.environ.get("SUPABASE_URL")
+        key = os.environ.get("SUPABASE_SECRET_KEY")
+        if not url or not key:
+            raise RuntimeError("Set SUPABASE_URL and SUPABASE_SECRET_KEY")
+        _client = create_client(url, key)
+    return _client.table("websites")
 
 
 def generate_api_key():
@@ -42,11 +56,14 @@ def register_website(website_id, api_key_hash):
             or any(char not in "0123456789abcdef" for char in api_key_hash)):
         raise ValueError("API key hash is missing or invalid")
 
-    # Do not let anyone silently replace an existing website's key
-    if website_id in _websites:
-        raise ValueError("Website is already registered")
-
-    _websites[website_id] = api_key_hash
+    # The primary key stops anyone silently replacing a website's key
+    try:
+        _table().insert({"website_name": website_id,
+                         "api_key_hash": api_key_hash}).execute()
+    except APIError as error:
+        if error.code == "23505":  # duplicate primary key
+            raise ValueError("Website is already registered") from None
+        raise
 
 
 def verify_api_key(website_id, api_key):
@@ -56,9 +73,11 @@ def verify_api_key(website_id, api_key):
         return False
 
     # Look up the saved hash (None if the website is unknown)
-    stored_hash = _websites.get(website_id)
-    if stored_hash is None:
+    rows = (_table().select("api_key_hash")
+            .eq("website_name", website_id).execute().data)
+    if not rows:
         return False
+    stored_hash = rows[0]["api_key_hash"]
 
     try:
         provided_hash = hash_api_key(api_key)
@@ -74,11 +93,44 @@ def verify_api_key(website_id, api_key):
 # We use assertTrue / assertFalse on purpose: if a test fails,
 # these do not print the secret key.
 
+class FakeTable:
+    """Stands in for Supabase, so tests never touch real data."""
+
+    def __init__(self):
+        self.rows = {}
+
+    def insert(self, row):
+        if row["website_name"] in self.rows:
+            raise APIError({"code": "23505", "message": "duplicate"})
+        self.rows[row["website_name"]] = row["api_key_hash"]
+        return self
+
+    def select(self, _column):
+        return self
+
+    def eq(self, _column, name):
+        self.data = ([{"api_key_hash": self.rows[name]}]
+                     if name in self.rows else [])
+        return self
+
+    def execute(self):
+        return self
+
+
 class ApiKeyTests(unittest.TestCase):
 
     def setUp(self):
         """Runs before each test: start fresh with one website."""
-        _websites.clear()
+        global _table
+        real_table = _table
+        self.table = FakeTable()
+        _table = lambda: self.table
+
+        def restore():
+            global _table
+            _table = real_table
+
+        self.addCleanup(restore)
         self.api_key = generate_api_key()
         register_website("site-1", hash_api_key(self.api_key))
 
@@ -112,7 +164,8 @@ class ApiKeyTests(unittest.TestCase):
 
     def test_raw_key_is_not_stored(self):
         """Storage holds the hash, not the secret key."""
-        self.assertTrue(_websites["site-1"] != self.api_key)
+        stored = self.table.rows["site-1"]
+        self.assertTrue(stored != self.api_key)
         with self.assertRaises(ValueError):
             register_website("site-3", self.api_key)
 
