@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiteShield — Login</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0b1020; color: #e5e7eb; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+    .card { width: 100%; max-width: 420px; background: #121a30; border: 1px solid #243254; border-radius: 12px; padding: 24px; }
+    h1 { margin: 0 0 8px; font-size: 1.35rem; }
+    p { margin: 0 0 18px; color: #9ca3af; font-size: 0.92rem; }
+    label { display: block; font-size: 0.85rem; margin-bottom: 6px; color: #cbd5e1; }
+    input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #0b1020; color: #fff; margin-bottom: 14px; }
+    button { width: 100%; padding: 11px; border: 0; border-radius: 8px; background: #16a34a; color: #fff; font-weight: 600; cursor: pointer; }
+    .err { margin-top: 12px; color: #f87171; font-size: 0.88rem; }
+    .links { margin-top: 16px; font-size: 0.88rem; text-align: center; }
+    a { color: #60a5fa; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>SiteShield Login</h1>
+    <p>Enter your website ID and API key to open your dashboard.</p>
+    <form id="loginForm">
+      
+      <label for="siteName">Website Name (optional)</label>
+      <input id="siteName" name="site_name" placeholder="Demo Website" />
+      <label for="apiKey">API Key</label>
+      <input id="apiKey" name="api_key" type="password" placeholder="api_key" required />
+      <button type="submit">Open Dashboard</button>
+    </form>
+    <div id="err" class="err"></div>
+    <div class="links"><a href="register.html">Need to register a website?</a></div>
+  </div>
+  <script>
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("err");
+      errEl.textContent = "";
+      const websiteId = document.getElementById("websiteId").value.trim();
+      const siteName = document.getElementById("siteName").value.trim();
+      const apiKey = document.getElementById("apiKey").value.trim();
+
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-SiteShield-Key": apiKey,
+        },
+        body: JSON.stringify({ website_id: websiteId, site_name: siteName }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        errEl.textContent = data.detail || "Invalid credentials.";
+        return;
+      }
+      sessionStorage.setItem("siteshield_site_id", data.website_id);
+      sessionStorage.setItem("siteshield_site_name", data.site_name);
+      window.location.href = "/dashboard.html";
+    });
+  </script>
+</body>
+</html>

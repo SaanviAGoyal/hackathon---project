@@ -1,108 +1,164 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SiteShield dashboard</title>
-<style>
-  :root {
-  --bg: #1c1f22;     /* greyish black background */
-  --card: #262d31;   /* slightly lighter grey for boxes */
-  --accent: #00838f; /* Caribbean Current */
-  --text: #ffffff; /* white text */
-}
-  body { margin: 0; padding: 24px; font-family: system-ui, sans-serif; background: linear-gradient(160deg, #1c1f22, #12383d) fixed;
-min-height: 100vh; color: var(--text); }
-  main { max-width: 760px; margin: auto; }
-  .card { background: rgba(0, 0, 0, 0.4);; border-radius: 8px; padding: 16px; margin-bottom: 16px; overflow-x: auto;border-top: 3px solid var(--accent); }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 8px; }
-  button { background: var(--accent); color: #fff; border: 0; border-radius: 4px; padding: 6px 12px; cursor: pointer; }
-  .blocked { color: #b71c1c; font-weight: 600; }
-  .allowed { color: #00e5ff; font-weight: 600; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
-  input, select {
-  background: rgba(0, 0, 0, 0.4);
-  color: #ffffff;
-  border: 1px solid #00838f;
-  border-radius: 6px;
-  padding: 10px 14px;
-  font: inherit;
-  margin: 0 8px 12px 0;
-}
-input::placeholder { color: #b8c4c8; }
-select { cursor: pointer; }
-option { background: #262d31; color: #ffffff; }
-input:focus, select:focus {
-  outline: 2px solid #00e5ff;
-  outline-offset: 2px;
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiteShield — Dashboard</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0b1020; color: #e5e7eb; margin: 0; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; background: #121a30; border-bottom: 1px solid #243254; }
+    .meta { color: #9ca3af; font-size: 0.88rem; }
+    .actions { display: flex; gap: 10px; }
+    button { padding: 9px 14px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; cursor: pointer; font-weight: 600; }
+    button.primary { background: #2563eb; border-color: #2563eb; }
+    main { max-width: 900px; margin: 24px auto; padding: 0 20px; display: grid; gap: 18px; }
+    .card { background: #121a30; border: 1px solid #243254; border-radius: 12px; padding: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    label.toggle { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+    input[type="text"], input[type="password"], select { width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 8px; border: 1px solid #334155; background: #0b1020; color: #fff; margin-top: 6px; }
+    .status { margin-top: 10px; font-size: 0.9rem; color: #4ade80; }
+    .hidden { display: none; }
+    pre { background: #0b1020; padding: 12px; border-radius: 8px; overflow: auto; font-size: 0.85rem; }
+  </style>
 </head>
 <body>
-<main>
-  <nav><a href="index.html" style="color: inherit;">Home</a></nav>
-  <h1>SiteShield</h1>
-  <div class="stats">
-  <div class="card">Total attacks<h2 id="total">0</h2></div>
-  <div class="card">Blocked<h2 id="blockedCount">0</h2></div>
-  <div class="card">Allowed<h2 id="allowedCount">0</h2></div>
-</div>
-  <div class="card">
-    <h2>Recent attacks (sample data)</h2>
-    <input id="search" placeholder="Search IP or attack" aria-label="Search">
-<select id="filter" aria-label="Filter by status">
-  <option value="all">All</option>
-  <option value="blocked">Blocked only</option>
-  <option value="allowed">Allowed only</option>
-</select>
-    <table>
-      <thead><tr><th>IP address</th><th>Attack</th><th>Status</th><th>Action</th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-    <p id="empty" hidden>No attacks detected yet. New ones will appear here.</p>
-  </div>
-</main>
-<script>
-  // Replace this sample list with data from your Flask API
-  const attacks = [
-    { ip: "203.0.113.5", type: "SQL injection", blocked: true },
-    { ip: "198.51.100.23", type: "Cross-site scripting", blocked: true },
-    { ip: "192.0.2.44", type: "Too many requests", blocked: false }
-  ];
+  <header>
+    <div>
+      <strong id="siteName">Loading website...</strong>
+      <div class="meta">ID: <span id="siteId">-</span> · Mode: <span id="modeBadge">-</span></div>
+    </div>
+    <div class="actions">
+      <button id="settingsBtn" class="primary">Settings</button>
+      <button id="logoutBtn">Logout</button>
+    </div>
+  </header>
 
-  function render() {
-    const rows = document.getElementById("rows");
-    rows.textContent = "";
-    const text = document.getElementById("search").value.toLowerCase();
-const status = document.getElementById("filter").value;
-const shown = attacks.filter(a =>
-  (a.ip + " " + a.type).toLowerCase().includes(text) &&
-  (status === "all" || (status === "blocked") === a.blocked));
-shown.forEach(a => {
-      const tr = document.createElement("tr");
-      // textContent keeps attacker-supplied text from running as code
-      [a.ip, a.type, a.blocked ? "Blocked" : "Allowed"].forEach(value => {
-        tr.insertCell().textContent = value;
-      });
-      tr.cells[2].className = a.blocked ? "blocked" : "allowed";
-      const button = document.createElement("button");
-      button.textContent = a.blocked ? "Unblock" : "Block";
-      button.onclick = () => { a.blocked = !a.blocked; render(); };
-      tr.insertCell().appendChild(button);
-      rows.appendChild(tr);
+  <main>
+    <section id="settingsPanel" class="card hidden">
+      <h2>Protection Settings</h2>
+      <div class="grid">
+        <div>
+          <label>Display Name
+            <input id="cfgName" type="text" />
+          </label>
+        </div>
+        <div>
+          <label>Action Mode
+            <select id="cfgMode">
+              <option value="enforce">Block (Enforce)</option>
+              <option value="monitor">Allow & Log (Monitor)</option>
+            </select>
+          </label>
+        </div>
+        <div>
+          <label>ML Threat Threshold (0–10)
+            <input id="cfgThreshold" type="text" />
+          </label>
+        </div>
+      </div>
+      <label class="toggle"><input id="cfgSqli" type="checkbox" /> Block SQL Injection</label>
+      <label class="toggle"><input id="cfgXss" type="checkbox" /> Block XSS</label>
+      <label class="toggle"><input id="cfgPath" type="checkbox" /> Block Path Traversal</label>
+      <button id="saveSettingsBtn" class="primary">Save Settings</button>
+      <div id="settingsStatus" class="status"></div>
+    </section>
+
+    <section class="card">
+      <h2>Test Request Analyzer</h2>
+      <div class="grid">
+        <div>
+          <label>API Key (for /api/v1/analyze)
+            <input id="testKey" type="password" placeholder="Enter key to test" />
+          </label>
+        </div>
+        <div>
+          <label>Sample Request Payload
+            <input id="testPayload" type="text" value="/search?q=hello" />
+          </label>
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <button id="analyzeBtn" class="primary">Run Analyze</button>
+      </div>
+      <pre id="analyzeOut">No test run yet.</pre>
+    </section>
+  </main>
+
+  <script>
+    let currentSiteId = "";
+
+    async function init() {
+      const sRes = await fetch("/api/session");
+      if (!sRes.ok) {
+        window.location.href = "/login.html";
+        return;
+      }
+      const sData = await sRes.json();
+      currentSiteId = sData.website_id;
+      document.getElementById("siteName").textContent = sData.site_name;
+      document.getElementById("siteId").textContent = sData.website_id;
+      await loadSettings();
+    }
+
+    async function loadSettings() {
+      const res = await fetch("/api/settings");
+      if (!res.ok) return;
+      const { settings } = await res.json();
+      document.getElementById("siteName").textContent = settings.site_name;
+      document.getElementById("modeBadge").textContent = settings.mode;
+      document.getElementById("cfgName").value = settings.site_name;
+      document.getElementById("cfgMode").value = settings.mode;
+      document.getElementById("cfgThreshold").value = settings.ml_threshold;
+      document.getElementById("cfgSqli").checked = settings.block_sqli;
+      document.getElementById("cfgXss").checked = settings.block_xss;
+      document.getElementById("cfgPath").checked = settings.block_path_traversal;
+    }
+
+    document.getElementById("settingsBtn").addEventListener("click", () => {
+      document.getElementById("settingsPanel").classList.toggle("hidden");
     });
-    const blocked = attacks.filter(a => a.blocked).length;
-document.getElementById("total").textContent = attacks.length;
-document.getElementById("blockedCount").textContent = blocked;
-document.getElementById("allowedCount").textContent = attacks.length - blocked;
-const empty = document.getElementById("empty");
-empty.hidden = shown.length > 0;
-empty.textContent = attacks.length ? "No matching attacks." : "No attacks detected yet.";
-  }
-  document.getElementById("search").oninput = render;
-document.getElementById("filter").onchange = render;
-  render();
-</script>
+
+    document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
+      const payload = {
+        site_name: document.getElementById("cfgName").value.trim(),
+        mode: document.getElementById("cfgMode").value,
+        ml_threshold: parseFloat(document.getElementById("cfgThreshold").value),
+        block_sqli: document.getElementById("cfgSqli").checked,
+        block_xss: document.getElementById("cfgXss").checked,
+        block_path_traversal: document.getElementById("cfgPath").checked,
+      };
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      document.getElementById("settingsStatus").textContent = res.ok ? "Settings saved." : (data.error || "Save failed.");
+      if (res.ok) await loadSettings();
+    });
+
+    document.getElementById("analyzeBtn").addEventListener("click", async () => {
+      const key = document.getElementById("testKey").value.trim();
+      const reqText = document.getElementById("testPayload").value;
+      const res = await fetch("/api/v1/analyze", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-SiteShield-Key": key,
+        },
+        body: JSON.stringify({ website_id: currentSiteId, request: reqText }),
+      });
+      const data = await res.json();
+      document.getElementById("analyzeOut").textContent = JSON.stringify(data, null, 2);
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await fetch("/api/logout", { method: "POST" });
+      sessionStorage.clear();
+      window.location.href = "/login.html";
+    });
+
+    init();
+  </script>
 </body>
 </html>
