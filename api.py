@@ -19,7 +19,7 @@ api = Blueprint("siteshield_api", __name__)
 
 # Initial prototype threshold.
 # This value must be calibrated using model testing.
-DEFAULT_ML_THRESHOLD = 7.0
+DEFAULT_ML_THRESHOLD = 6.0
 
 # Website-specific thresholds (kept in memory for this prototype)
 ML_THRESHOLDS = {}
